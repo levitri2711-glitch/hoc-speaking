@@ -78,7 +78,7 @@
       <section class="tabpane" data-p="up" hidden>
         ${(r.next_steps || []).length ? html`<div class="card"><b>3 việc nên làm ngay</b><ol>${r.next_steps.map((s) => html`<li>${s}</li>`)}</ol></div>` : ''}
         ${r.model_answer ? html`<div class="card"><div class="row"><b>Câu trả lời mẫu từ chính ý của bạn (band ${band(Math.min(9, target + 1))})</b><span class="spacer"></span>
-          <button class="btn sm" id="saymodel">${raw(ICON.speaker)} Nghe</button><a class="btn sm" href="#/shadow/${a.attempt_id}">Shadowing câu này</a></div><p class="model">${r.model_answer}</p></div>` : ''}
+          <button class="btn sm" id="saymodel">${raw(ICON.speaker)} Nghe</button>${opts.shadowHref === false ? '' : html`<a class="btn sm" href="${opts.shadowHref || ('#/shadow/' + a.attempt_id)}">Shadowing câu này</a>`}</div><p class="model">${r.model_answer}</p></div>` : ''}
         ${(r.upgrades || []).length ? html`<div class="card"><b>Nâng cấp từ/cụm</b><ul>${r.upgrades.map((u) => html`<li><s>${u.from}</s> → <b>${u.to}</b> <span class="small muted">— ${u.why}</span></li>`)}</ul></div>` : ''}
         ${(r.ideas || []).length ? html`<div class="card"><b>Nâng cấp ý tưởng</b><ul>${r.ideas.map((s) => html`<li>${s}</li>`)}</ul></div>` : ''}
       </section>
@@ -118,8 +118,8 @@
       if (!act) return;
       if (act === 'audio') {
         try {
-          const au = await Api.call('getAudio', { attempt_id: a.attempt_id });
-          const url = b64ToUrl(au.b64, au.mime);
+          const au = opts.getAudio ? await opts.getAudio(a) : await Api.call('getAudio', { attempt_id: a.attempt_id });
+          const url = au.url || b64ToUrl(au.b64, au.mime);
           let p = box.querySelector('audio');
           if (!p) { p = document.createElement('audio'); p.controls = true; p.className = 'player'; box.appendChild(p); }
           p.src = url; p.play();

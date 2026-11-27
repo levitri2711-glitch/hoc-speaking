@@ -45,7 +45,8 @@
         <div class="menu-who small muted">${esc(App.user ? App.user.email : '')}${App.user ? ' · ' + esc(App.user.role_label || '') : ''}</div>
         ${more.map(([h, t, k, ic]) => `<a href="${h}" class="${k === active ? 'active' : ''}">${I(ic)}<span>${t}</span></a>`).join('')}
       </div></div>`}
-      <main id="main" class="${opts.wide || active === 'admin' ? 'wide' : ''}">${body && body.__html !== undefined ? body.__html : body}</main>`;
+      <main id="main" class="${opts.wide || active === 'admin' ? 'wide' : ''}">${Api.session === 'DEMO' && window.HSDemo ? HSDemo.banner() : ''}${body && body.__html !== undefined ? body.__html : body}</main>`;
+    if (Api.session === 'DEMO' && window.HSDemo) HSDemo.bindBanner();
     const menu = document.getElementById('menu');
     if (menu) {
       const toggle = (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; };
@@ -71,18 +72,25 @@
   // ---------- Đăng nhập ----------
   function viewLogin(msg) {
     $app().innerHTML = `
-      <main class="narrow" style="padding-top:12vh">
+      <main class="narrow" style="padding-top:10vh">
         <h1>Học speaking</h1>
         <p class="muted">Luyện IELTS Speaking theo forecast, nói như phòng thi thật và được chấm chữa cặn kẽ 4 tiêu chí: Trôi chảy, Từ vựng, Ngữ pháp, Phát âm.</p>
+        <div class="card" style="margin-bottom:14px;border-color:var(--accent);background:var(--accent-soft)">
+          <div style="font-weight:600;margin-bottom:4px">🎯 Dành cho Giám khảo / Khách xem thử</div>
+          <p class="small muted" style="margin:0 0 10px">Vào thẳng toàn bộ ứng dụng với dữ liệu mẫu (Trang chủ, Luyện nói, Thi thử, Biểu đồ, Giáo viên, Quản trị) ngay lập tức — không cần email hay chờ cấp quyền.</p>
+          <a class="btn primary" href="#/demo" id="goDemo" style="width:100%">Xem bản Demo ngay (không cần đăng nhập)</a>
+        </div>
         <form id="login" class="card">
           <label class="field"><span>Email của bạn</span><input class="input" type="email" name="email" required autocomplete="email" placeholder="ban@example.com"></label>
           <label class="field" id="notef" hidden><span>Lời nhắn cho quản trị viên (nếu bạn chưa có quyền)</span><input class="input" name="note" maxlength="300" placeholder="Ví dụ: học viên lớp IELTS tối thứ 3"></label>
-          <button class="btn primary" style="width:100%">Gửi link đăng nhập</button>
+          <button class="btn" style="width:100%">Gửi link đăng nhập</button>
           <p class="small muted" style="margin-bottom:0" id="loginhelp">Không cần mật khẩu. Đang thử nghiệm kín: chỉ email đã được mời mới nhận được link đăng nhập.</p>
         </form>
         <div id="msg">${msg || ''}</div>
         <p class="small muted"><a href="#/legal/privacy">Chính sách bảo mật</a> · <a href="#/legal/terms">Điều khoản</a> · <a href="#/legal/disclaimer">Miễn trừ trách nhiệm</a></p>
       </main>`;
+    const gd = document.getElementById('goDemo');
+    if (gd) gd.onclick = (e) => { if (window.HSDemo) { e.preventDefault(); HSDemo.enter(); } };
     Api.call('appInfo').then((info) => {
       if (info.invite_only) return;
       document.getElementById('notef').hidden = false;
@@ -110,6 +118,7 @@
   }
 
   async function doLogin(token) {
+    if (window.HSDemo) HSDemo.clear();
     $app().innerHTML = '<main class="narrow"><p class="muted">Đang đăng nhập…</p></main>';
     try {
       const r = await Api.call('verifyLogin', { token });
@@ -278,6 +287,7 @@
     let m;
     if ((m = h.match(/^#\/login\/([0-9a-f]+)/))) return doLogin(m[1]);
     if ((m = h.match(/^#\/legal\/(\w+)/))) return HSLegal.view(m[1], shell, !!(Api.session && App.user));
+    if ((m = h.match(/^#\/demo(?:\/([\w-]+))?$/))) { if (window.HSDemo) return HSDemo.enter(m[1]); }
     if (!Api.session || !App.user) return viewLogin();
     if (!App.user.agreed && h !== '#/welcome') { location.hash = '#/welcome'; return; }
     if (h === '#/welcome') return viewWelcome();
@@ -302,6 +312,10 @@
     window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
   }
   App.go = route;
+  App.boot = boot;
   window.HSApp = App;
-  window.addEventListener('DOMContentLoaded', () => { if (Api.session) boot(); else route(); });
+  window.addEventListener('DOMContentLoaded', () => {
+    if (!Api.session && window.HSDemo && HSDemo.shouldRestore()) { HSDemo.restore(); return; }
+    if (Api.session) boot(); else route();
+  });
 })();

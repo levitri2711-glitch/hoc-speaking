@@ -11,6 +11,7 @@
   const Api = {
     session: LS.get('hs.session', null),
     async call(action, payload) {
+      if (Api.session === 'DEMO' && window.HSDemo && action !== 'verifyLogin') return HSDemo.api(action, payload || {});
       let res;
       try {
         res = await fetch(CFG.API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action, payload: payload || {}, session: Api.session }) });
@@ -25,7 +26,7 @@
       return data.data;
     },
     setSession(s) { Api.session = s; LS.set('hs.session', s); },
-    logout() { Api.session = null; ['hs.session', 'hs.user', 'hs.config', 'hs.qcache', 'hs.notes'].forEach(LS.del); },
+    logout() { Api.session = null; ['hs.session', 'hs.user', 'hs.config', 'hs.qcache', 'hs.notes'].forEach(LS.del); try { sessionStorage.removeItem('hs.demo'); } catch (e) { /* bỏ qua */ } },
   };
 
   // ---------- Giọng giám khảo (giọng có sẵn của trình duyệt: Chrome = Google, Safari = Apple) ----------
